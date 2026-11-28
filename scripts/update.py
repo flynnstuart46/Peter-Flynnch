@@ -329,7 +329,7 @@ def build_portfolio(p, close, bench_close, meta):
             + [{"date": l["sell_date"].date().isoformat(), "action": "Sell", "ticker": l["ticker"],
                 "shares": l["shares"], "price": l["sell_price"], "amount": l["shares"] * l["sell_price"]}
                for l in lots if l["sell_date"] is not None and start <= l["sell_date"] <= last],
-            key=lambda t: t["date"], reverse=True)[:10],
+            key=lambda t: t["date"], reverse=True),
         "cash_activity": [{"date": f["date"].date().isoformat(), "amount": f["amount"], "note": f["note"]}
                           for f in reversed(flows)],
         "net_deposits": sum(f["amount"] for f in flows),
