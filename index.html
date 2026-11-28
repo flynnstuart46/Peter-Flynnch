@@ -86,6 +86,10 @@
   .kpi { background: var(--box); color: #fff; text-align: center; padding: 34px 20px 40px; }
   .kpi .k-label { font-size: 20px; opacity: .92; margin-bottom: 14px; }
   .kpi .k-value { font-family: var(--serif); font-size: 64px; line-height: 1.05; font-variant-numeric: lining-nums tabular-nums; }
+  .k-row { display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .k-side { text-align: left; font-size: 17px; line-height: 1.35; font-weight: 600; font-variant-numeric: tabular-nums;
+            padding: 6px 12px; border-radius: 8px; background: rgba(255,255,255,.10); }
+  .k-side.up { color: #9ff0b0; } .k-side.down { color: #ffb3b4; }
   .kpi .arrow { font-size: .5em; vertical-align: .35em; margin-right: .25em; }
   .kpi .k-sub { font-size: 15px; opacity: .85; margin-top: 10px; font-variant-numeric: tabular-nums; }
   @media (max-width: 760px) {
@@ -169,6 +173,28 @@
     nav button { padding: 10px 9px; }
     .wrap { padding: 0 14px 40px; }
   }
+  .sec-title { font-family: var(--serif); font-weight: 400; font-size: 26px !important; margin: 0 0 14px !important; }
+  .stream { display: flex; flex-direction: column; gap: 14px; max-height: 520px; overflow-y: auto; padding-right: 4px; }
+  .post { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: start; }
+  .post-date { color: var(--text-2); font-size: 13px; padding-top: 12px; font-variant-numeric: tabular-nums; }
+  .bubble { position: relative; background: var(--box); color: #fff; border-radius: 16px 16px 16px 4px; padding: 12px 16px; }
+  .bubble p { margin: 0 0 8px; } .bubble p:last-child { margin-bottom: 0; }
+  .bubble .muted { color: rgba(255,255,255,.75); }
+  .post.placeholder .bubble { background: var(--chip); }
+  .post-title { font-weight: 700; margin-bottom: 4px; }
+  .squares { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .square { aspect-ratio: 1 / 1; display: flex; flex-direction: column; margin-bottom: 0; }
+  .sq-body { flex: 1; overflow-y: auto; padding-right: 4px; }
+  .rrow { padding: 12px 0; border-bottom: 1px solid var(--grid); display: flex; flex-direction: column; gap: 6px; }
+  .rrow:first-child { padding-top: 0; }
+  .rrow-top { display: flex; align-items: center; gap: 8px; }
+  .rrow-title { font-weight: 600; }
+  .rrow .more { color: var(--accent); font-weight: 600; text-decoration: none; font-size: 13px; }
+  .reads { list-style: none; margin: 0; padding: 0; }
+  .reads li { padding: 10px 0; border-bottom: 1px solid var(--grid); }
+  .reads li:first-child { padding-top: 0; }
+  .reads a { color: var(--text); font-weight: 600; text-decoration: none; }
+  .reads a:hover { color: var(--accent); }
   footer { color: var(--text-3); font-size: 12px; margin-top: 28px; line-height: 1.6; }
 </style>
 </head>
@@ -294,6 +320,7 @@
   const PIE = [1,2,3,4,5,6,7,8,9,10].map(i => `--series-${i}`);
   let current = 0;          // selected portfolio (when there is more than one)
   let site = {};
+  const extra = { posts: [], readings: [] };
 
   function benchDay() {
     const c = snap.benchmark.close; return c.length > 1 ? c[c.length - 1] / c[c.length - 2] - 1 : null;
@@ -499,27 +526,52 @@
       </tbody></table></div>`;
   }
 
+  function fmtDate(d, long) {
+    return d ? new Date(d + "T00:00:00").toLocaleDateString("en-US", {month: long ? "long" : "short", day: "numeric", year: "numeric"}) : "";
+  }
+
   function viewResearch(el) {
+    const posts = (extra.posts || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    const reads = (extra.readings || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
     const rs = snap.reports;
-    if (!rs.length) {
-      el.innerHTML = `<div class="card empty"><h2>No research reports yet</h2>
-        <p>Upload a PDF to the <code>reports</code> folder, then add a line for it in <code>data/reports.json</code>.<br>The card will show your rating, target and the upside from today's price.</p></div>`;
-      return;
-    }
-    el.innerHTML = `<div class="reports">${rs.map(r => `<article class="report">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
-        <span class="tick">${esc(r.ticker)}</span>${r.rating ? `<span class="badge">${esc(r.rating)}</span>` : ""}</div>
-      <h3>${esc(r.title)}</h3>
-      <div class="small muted">${r.date ? new Date(r.date + "T00:00:00").toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric"}) : ""}</div>
-      ${r.summary ? `<div class="small">${esc(r.summary)}</div>` : ""}
-      <div class="facts">
-        <div>Price<b>${price(r.price)}</b></div>
-        <div>Target<b>${r.target != null ? price(r.target) : "—"}</b></div>
-        <div>Upside<b class="${cls(r.upside)}">${pct(r.upside)}</b></div>
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h2 class="sec-title">Market Thoughts</h2><span class="small muted">${posts.length ? posts.length + " post" + (posts.length === 1 ? "" : "s") : ""}</span></div>
+        ${posts.length ? `<div class="stream">${posts.map(p => `
+          <div class="post"><div class="post-date">${fmtDate(p.date, true)}</div>
+            <div class="bubble">${p.title ? `<div class="post-title">${esc(p.title)}</div>` : ""}${String(p.text || "").split(/\n\s*\n/).map(t => `<p>${esc(t)}</p>`).join("")}</div></div>`).join("")}</div>`
+          : `<div class="stream"><div class="post placeholder"><div class="post-date">No posts yet</div>
+              <div class="bubble"><p class="muted">Short notes on markets and positions will show up here, newest first.</p></div></div></div>`}
       </div>
-      ${r.since_report != null ? `<div class="small muted">Stock ${pct(r.since_report)} since the report (${price(r.price_at_report)} then)</div>` : ""}
-      ${r.file ? `<a href="${esc(r.file)}" target="_blank" rel="noopener">Read report (PDF) →</a>` : ""}
-    </article>`).join("")}</div>`;
+      <div class="squares">
+        <div class="card square">
+          <h2 class="sec-title">Marin Value Research</h2>
+          <div class="sq-body">
+          ${rs.length ? rs.map(r => `<article class="rrow">
+              <div class="rrow-top"><span class="tick">${esc(r.ticker)}</span>${r.rating ? `<span class="badge">${esc(r.rating)}</span>` : ""}<span class="small muted" style="margin-left:auto">${fmtDate(r.date)}</span></div>
+              <div class="rrow-title">${esc(r.title)}</div>
+              ${r.summary ? `<div class="small muted">${esc(r.summary)}</div>` : ""}
+              <div class="facts">
+                <div>Price<b>${price(r.price)}</b></div>
+                <div>Target<b>${r.target != null ? price(r.target) : "—"}</b></div>
+                <div>Upside<b class="${cls(r.upside)}">${pct(r.upside)}</b></div>
+              </div>
+              ${r.file ? `<a class="more" href="${esc(r.file)}" target="_blank" rel="noopener">Read report (PDF) →</a>` : ""}
+            </article>`).join("")
+            : `<p class="muted">Research write-ups will be listed here with the rating, price target and upside from today's price.</p>`}
+          </div>
+        </div>
+        <div class="card square">
+          <h2 class="sec-title">Important Articles / Readings</h2>
+          <div class="sq-body">
+          ${reads.length ? `<ul class="reads">${reads.map(r => `<li>
+              <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>
+              <div class="small muted">${[r.source, fmtDate(r.date)].filter(Boolean).map(esc).join(" · ")}</div>
+              ${r.note ? `<div class="small">${esc(r.note)}</div>` : ""}</li>`).join("")}</ul>`
+            : `<p class="muted">Articles and readings worth sharing will be listed here.</p>`}
+          </div>
+        </div>
+      </div>`;
   }
 
   function emptyState(el) {
@@ -550,6 +602,11 @@
     const dayAmt = ps.reduce((s, p) => s + (p.day_pct == null ? 0 : (p.value || 0) * p.day_pct / (1 + p.day_pct)), 0);
     const hasDay = ps.some(p => p.day_pct != null);
     const dayPct = hasDay && total - dayAmt ? dayAmt / (total - dayAmt) : null;
+    const gainAmt = ps.reduce((s, p) => s + (p.gain_since_start || 0), 0);
+    const startVal = total - gainAmt;
+    const gainPct = ps.length === 1 ? (ps[0].periods?.Start?.port ?? null) : (startVal ? gainAmt / startVal : null);
+    const first = ps.map(p => p.start_date).sort()[0];
+    const startTxt = first ? new Date(first + "T00:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : "start";
     const arrow = dayPct == null ? "" : `<span class="arrow">${dayPct > 0 ? "▲" : dayPct < 0 ? "▼" : ""}</span>`;
     document.getElementById("kpis").innerHTML = `
       <div class="kpi"><div class="k-label">Total Assets</div><div class="k-value">${money(total)}</div>
@@ -588,11 +645,13 @@
     show();
   }
 
+  const opt = f => fetch(f + "?t=" + Date.now()).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   Promise.all([
     fetch("data/snapshot.json?t=" + Date.now()).then(r => r.json()),
-    fetch("data/site.json?t=" + Date.now()).then(r => r.ok ? r.json() : {}).catch(() => ({}))
-  ]).then(([s, st]) => {
+    opt("data/site.json"), opt("data/posts.json"), opt("data/readings.json")
+  ]).then(([s, st, po, rd]) => {
     snap = s; site = st || {};
+    extra.posts = (po && po.posts) || []; extra.readings = (rd && rd.readings) || [];
     if (site.title) { document.getElementById("title").textContent = site.title; document.title = site.title; }
     document.getElementById("strip-name").textContent = site.strip || (s.portfolios[0]?.name || "Portfolio");
     const up = document.getElementById("updated");
