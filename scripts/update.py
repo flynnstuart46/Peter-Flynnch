@@ -338,6 +338,9 @@ def build_portfolio(p, close, bench_close, meta):
         "unrealized": sum(r["gain"] for r in rows),
         "realized": sum(c["gain"] for c in closed),
         "day_pct": returns[-1] if len(days) > 1 else None,
+        # dollar change since the start date, not counting money added or withdrawn
+        "gain_since_start": total - (cash0 + sum(l["shares"] * start_price(l) for l in initial))
+                            - sum(f["amount"] for f in flows if f["date"] >= start),
         "series": {"dates": [d.date().isoformat() for d in dates], "index": idx, "value": vals},
         "holdings": rows, "closed": closed, "allocation": allocation,
         "has_positions": bool(lots),
