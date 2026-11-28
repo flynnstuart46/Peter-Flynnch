@@ -39,27 +39,59 @@
       --card: rgba(22, 22, 26, 0.84); --card-border: rgba(255, 255, 255, 0.08);
     }
   }
+  /* Purple theme for every page (overrides the light/dark defaults above) */
+  :root {
+    color-scheme: dark;
+    --bg: #211b45; --surface: #2a2357; --border: #3b3374;
+    --text: #f3f1ff; --text-2: #c4bde6; --text-3: #9a93c2; --grid: #3a3270;
+    --accent: #b3a6ff; --pos: #5fd17a; --neg: #ff8586; --chip: #3a3270;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+    --series-9: #1a9aa0; --series-10: #b98a1a;
+    --bench: #a8a3c4; --bar: #8f80f0;
+  }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
          font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif; }
-  body { background: #2a2350; }
-  body::before { content: ""; position: fixed; inset: 0; z-index: -1;
-    background: url("assets/background.jpg") center / cover no-repeat; }
-  .panel, .card, .tile, .report, .note, header, nav, footer {
-    background: var(--card); border: 1px solid var(--card-border) !important; border-radius: 12px;
-    backdrop-filter: blur(10px) saturate(1.1); -webkit-backdrop-filter: blur(10px) saturate(1.1);
-    box-shadow: 0 6px 24px rgba(20, 10, 50, 0.18); }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 48px; }
-  header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
-           padding: 18px 22px; margin: 28px 0 14px; flex-wrap: wrap; }
-  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
-  .updated { color: var(--text-2); font-size: 12.5px; }
-  nav { display: flex; gap: 4px; padding: 2px 10px; margin-bottom: 22px;
-        overflow-x: auto; scrollbar-width: none; }
-  nav button { background: none; border: 0; padding: 10px 14px; font: inherit; color: var(--text-2);
+  :root { --band: #17123a; --box: #4a3f8f; --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif; }
+  .card, .tile, .report, .note { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; }
+  /* top banner */
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+  .topbar-in, .strip-in, .hero-in, .band-in { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .topbar-in { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 76px; }
+  .brand { font-family: var(--serif); font-size: 24px; letter-spacing: 0.02em; color: var(--text); white-space: nowrap; }
+  nav { display: flex; gap: 30px; overflow-x: auto; scrollbar-width: none; }
+  nav button { background: none; border: 0; padding: 8px 0; font: inherit; font-size: 16px; color: var(--text);
                cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
-  nav button:hover { color: var(--text); }
-  nav button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  nav button:hover { color: var(--accent); }
+  nav button[aria-selected="true"] { border-bottom-color: var(--text); }
+  .strip { background: var(--band); color: #fff; }
+  .strip-in { display: flex; justify-content: space-between; align-items: center; height: 42px; font-size: 14px; gap: 12px; }
+  .strip .updated { color: rgba(255,255,255,.75); font-size: 13px; }
+  /* hero photo */
+  .hero { height: 380px; background: linear-gradient(90deg, rgba(15,10,40,.55) 0%, rgba(15,10,40,.15) 55%, rgba(15,10,40,0) 100%),
+          url("assets/background.jpg") center 38% / cover no-repeat; color: #fff; display: flex; align-items: center; }
+  .hero-in { width: 100%; }
+  body:not(.page-overview) .hero { height: 210px; background-position: center 30%; }
+  body:not(.page-overview) .hero h1 { font-size: 60px; margin-bottom: 8px; }
+  body:not(.page-overview) .band { display: none; }
+  body:not(.page-overview) .wrap { padding-top: 32px; }
+  .hero h1 { font-family: var(--serif); font-weight: 400; font-size: 84px; line-height: 1; margin: 0 0 14px; letter-spacing: -0.01em;
+             text-shadow: 0 2px 18px rgba(0,0,0,.25); }
+  .hero .asof { font-size: 18px; font-weight: 600; text-shadow: 0 1px 10px rgba(0,0,0,.35); }
+  /* headline figures */
+  .band { background: var(--bg); padding: 48px 0 20px; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .kpi { background: var(--box); color: #fff; text-align: center; padding: 34px 20px 40px; }
+  .kpi .k-label { font-size: 20px; opacity: .92; margin-bottom: 14px; }
+  .kpi .k-value { font-family: var(--serif); font-size: 64px; line-height: 1.05; font-variant-numeric: lining-nums tabular-nums; }
+  .kpi .arrow { font-size: .5em; vertical-align: .35em; margin-right: .25em; }
+  .kpi .k-sub { font-size: 15px; opacity: .85; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 760px) {
+    .kpis { grid-template-columns: 1fr; } .hero h1 { font-size: 54px; } .hero { height: 280px; }
+    .kpi .k-value { font-size: 46px; } .topbar-in { height: auto; flex-wrap: wrap; padding: 12px 20px; } nav { gap: 18px; }
+  }
   .card {  border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; }
   .card h2 { font-size: 15px; margin: 0 0 12px; }
   .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -137,16 +169,18 @@
     nav button { padding: 10px 9px; }
     .wrap { padding: 0 14px 40px; }
   }
-  footer { color: var(--text-2); font-size: 12px; margin-top: 28px; line-height: 1.6; padding: 12px 18px; }
+  footer { color: var(--text-3); font-size: 12px; margin-top: 28px; line-height: 1.6; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1 id="title">Portfolio Hub</h1>
-    <div class="updated" id="updated">Loading…</div>
-  </header>
+<div class="topbar"><div class="topbar-in">
+  <div class="brand" id="title">Portfolio Hub</div>
   <nav id="tabs" role="tablist"></nav>
+</div></div>
+<div class="strip"><div class="strip-in"><span id="strip-name">Portfolio</span><span class="updated" id="updated">Loading…</span></div></div>
+<section class="hero"><div class="hero-in"><h1 id="hero-title">Overview</h1><div class="asof" id="hero-asof"></div></div></section>
+<section class="band"><div class="band-in"><div class="kpis" id="kpis"></div></div></section>
+<div class="wrap">
   <main id="main"></main>
   <footer>
     Prices from Yahoo Finance, delayed about 15 minutes during the trading day. Returns are time-weighted price returns
@@ -488,7 +522,7 @@
 
   // ------------------------------------------------------------ shell
   const TABS = [
-    { id: "about", label: "About", view: el => viewAbout(el) },
+    { id: "overview", label: "Overview", view: el => viewAbout(el) },
     { id: "portfolio", label: "Portfolio", view: el => viewHoldings(el) },
     { id: "performance", label: "Performance", view: el => viewPerformance(el) },
     { id: "research", label: "Research", view: el => viewResearch(el) },
@@ -499,11 +533,37 @@
       timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET" : "—";
   }
 
+  function renderHero(tab) {
+    document.getElementById("hero-title").textContent = tab.label;
+    const asof = snap.prices_as_of ? new Date(snap.prices_as_of + "T00:00:00") : null;
+    document.getElementById("hero-asof").textContent = asof ? "As of " + asof.toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric"}) : "";
+    const ps = snap.portfolios;
+    const total = ps.reduce((s, p) => s + (p.value || 0), 0);
+    const dayAmt = ps.reduce((s, p) => s + (p.day_pct == null ? 0 : (p.value || 0) * p.day_pct / (1 + p.day_pct)), 0);
+    const hasDay = ps.some(p => p.day_pct != null);
+    const dayPct = hasDay && total - dayAmt ? dayAmt / (total - dayAmt) : null;
+    const arrow = dayPct == null ? "" : `<span class="arrow">${dayPct > 0 ? "▲" : dayPct < 0 ? "▼" : ""}</span>`;
+    document.getElementById("kpis").innerHTML = `
+      <div class="kpi"><div class="k-label">Total Assets</div><div class="k-value">${money(total)}</div>
+        <div class="k-sub">stocks and cash</div></div>
+      <div class="kpi"><div class="k-label">Today's Gain / Loss</div><div class="k-value">${arrow}${dayPct == null ? "—" : pct(Math.abs(dayPct), 2).replace("+", "")}</div>
+        <div class="k-sub">${hasDay ? signed(dayAmt) + " today" : "first update after the next market open"}</div></div>`;
+  }
+
+  let currentTab = (location.hash || "#overview").slice(1);
+  function go(id) {
+    currentTab = id;
+    try { history.replaceState(null, "", "#" + id); } catch (e) {}
+    show();
+    window.scrollTo(0, 0);
+  }
+
   function show() {
     const nav = document.getElementById("tabs");
-    const id = (location.hash || "#about").slice(1);
-    const tab = TABS.find(t => t.id === id) || TABS[0];
+    const tab = TABS.find(t => t.id === currentTab) || TABS[0];
+    document.body.className = "page-" + tab.id;
     nav.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.id === tab.id));
+    renderHero(tab);
     charts.forEach(c => c.destroy()); charts = [];
     const main = document.getElementById("main");
     main.innerHTML = (snap.warnings || []).map(w => `<div class="note">${esc(w)}</div>`).join("")
@@ -515,8 +575,8 @@
   function render() {
     const nav = document.getElementById("tabs");
     nav.innerHTML = TABS.map(t => `<button role="tab" data-id="${t.id}">${t.label}</button>`).join("");
-    nav.querySelectorAll("button").forEach(b => b.onclick = () => { location.hash = b.dataset.id; });
-    window.onhashchange = show;
+    nav.querySelectorAll("button").forEach(b => b.onclick = () => go(b.dataset.id));
+    window.onhashchange = () => { currentTab = (location.hash || "#overview").slice(1); show(); };
     show();
   }
 
@@ -526,6 +586,7 @@
   ]).then(([s, st]) => {
     snap = s; site = st || {};
     if (site.title) { document.getElementById("title").textContent = site.title; document.title = site.title; }
+    document.getElementById("strip-name").textContent = site.strip || (s.portfolios[0]?.name || "Portfolio");
     const up = document.getElementById("updated");
     if (!s.generated_at) {
       up.textContent = "Waiting for the first update";
