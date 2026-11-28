@@ -369,7 +369,9 @@
         </div>
         <div class="card"><h2>Allocation by sector</h2>${allocation(p)}</div>
       </div>
-      <div class="card" style="margin-top:18px"><h2>Holdings</h2>${holdingsTable(p)}</div>`;
+      <div class="card" style="margin-top:18px"><h2>Holdings</h2>${holdingsTable(p)}</div>
+      <div class="card"><div class="card-head"><h2>Recent trades</h2><span class="small muted">past 7 days</span></div>
+        ${tradesTable(p, recentWeekTrades(p), "No buys or sells in the past 7 days.")}</div>`;
     picker(el, () => show());
     if (slices.length) {
       const c = new Chart(el.querySelector(".piebox canvas"), {
@@ -459,9 +461,15 @@
       <div class="pct">${pct(a.weight).replace("+", "")}</div></div>`).join("");
   }
 
-  function tradesTable(p) {
-    const ts = p.trades || [];
-    if (!ts.length) return `<p class="muted">No trades since tracking started on ${new Date(p.start_date + "T00:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"})}. Your next 10 buys and sells will show here.</p>`;
+  function recentWeekTrades(p) {
+    const cutoff = new Date(); cutoff.setHours(0, 0, 0, 0); cutoff.setDate(cutoff.getDate() - 7);
+    const iso = cutoff.toISOString().slice(0, 10);
+    return (p.trades || []).filter(t => t.date >= iso);
+  }
+
+  function tradesTable(p, list, emptyMsg) {
+    const ts = list || (p.trades || []).slice(0, 10);
+    if (!ts.length) return `<p class="muted">${emptyMsg || `No trades since tracking started on ${new Date(p.start_date + "T00:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"})}. Your next 10 buys and sells will show here.`}</p>`;
     return `<div class="tablewrap"><table>
       <thead><tr><th>Date</th><th class="l">Action</th><th class="l">Ticker</th><th>Shares</th><th>Price</th><th>Amount</th></tr></thead>
       <tbody>${ts.map(t => `<tr>
