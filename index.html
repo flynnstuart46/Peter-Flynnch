@@ -167,7 +167,9 @@
   .pl-val { color: var(--text-2); } .pl-pct { text-align: right; font-weight: 600; }
   @media (max-width: 860px) { .pie-wrap { grid-template-columns: 1fr; } .piebox { height: 340px; } }
   .about { display: flex; gap: 24px; align-items: flex-start; }
-  .about-img { width: 132px; height: 132px; object-fit: cover; border-radius: 12px; flex: none; }
+  .about { gap: 32px; }
+  .about-img { width: 220px; height: 270px; object-fit: cover; object-position: center 20%; border-radius: 12px; flex: none; }
+  @media (max-width: 560px) { .about-img { width: 100%; height: 320px; } }
   .about-name { font-size: 20px !important; margin-bottom: 4px !important; }
   .about p { margin: 0 0 10px; max-width: 70ch; }
   .links { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 6px; }
@@ -455,7 +457,7 @@
     const paras = Array.isArray(site.about) ? site.about : (site.about ? [site.about] : []);
     el.innerHTML = `
       <div class="card about">
-        ${site.image ? `<img class="about-img" src="${esc(site.image)}" alt="">` : ""}
+        ${site.image ? `<img class="about-img" src="${esc(site.image)}" alt="Photo of ${esc(site.owner || "the author")}" onerror="this.remove()">` : ""}
         <div>
           <h2 class="about-name">${esc(site.name || "About")}</h2>
           ${site.tagline ? `<div class="muted" style="margin-bottom:10px">${esc(site.tagline)}</div>` : ""}
