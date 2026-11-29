@@ -680,8 +680,8 @@
             <span class="small muted" id="post-count"></span></div></div>
         <div class="stream" id="post-stream"></div>
       </div>
-      ${rs.length || reads.length ? `<div class="squares ${rs.length && reads.length ? "" : "one"}">
-        ${rs.length ? `<div class="card square">
+      <div class="squares">
+        <div class="card square">
           <h2 class="sec-title">Marin Value Research</h2>
           <div class="sq-body">
           ${rs.length ? rs.map(r => `<article class="rrow">
@@ -695,20 +695,20 @@
               </div>
               ${r.file ? `<a class="more" href="${esc(r.file)}" target="_blank" rel="noopener">Read report (PDF) →</a>` : ""}
             </article>`).join("")
-            : ""}
+            : `<p class="muted">Research write-ups will be listed here with the rating, price target and upside from today's price.</p>`}
           </div>
-        </div>` : ""}
-        ${reads.length ? `<div class="card square">
+        </div>
+        <div class="card square">
           <h2 class="sec-title">Important Articles / Readings</h2>
           <div class="sq-body">
           ${reads.length ? `<ul class="reads">${reads.map(r => `<li>
               <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>
               <div class="small muted">${[r.source, fmtDate(r.date)].filter(Boolean).map(esc).join(" · ")}</div>
               ${r.note ? `<div class="small">${esc(r.note)}</div>` : ""}</li>`).join("")}</ul>`
-            : ""}
+            : `<p class="muted">Articles and readings worth sharing will be listed here.</p>`}
           </div>
-        </div>` : ""}
-      </div>` : ""}`;
+        </div>
+      </div>`;
     const stream = el.querySelector("#post-stream"), input = el.querySelector("#post-q"), count = el.querySelector("#post-count");
     const postHTML = (p, q, dim) => {
       const hl = t => {
