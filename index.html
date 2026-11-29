@@ -181,6 +181,14 @@
   .bubble { position: relative; background: var(--box); color: #fff; border-radius: 16px 16px 16px 4px; padding: 12px 16px; }
   .bubble p { margin: 0 0 8px; } .bubble p:last-child { margin-bottom: 0; }
   .bubble .muted { color: rgba(255,255,255,.75); }
+  .search { display: flex; align-items: center; gap: 10px; }
+  .search input { width: 300px; background: var(--chip); border: 1px solid var(--border); color: var(--text);
+                  border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; outline: none; }
+  .search input:focus { border-color: var(--accent); }
+  .bubble mark { background: #ffd84d; color: #1a1530; border-radius: 3px; padding: 0 2px; }
+  .post.dim { opacity: .45; }
+  .divider { color: var(--text-3); font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
+             border-top: 1px solid var(--grid); padding-top: 10px; margin-top: 4px; }
   .post.placeholder .bubble { background: var(--chip); }
   .post-title { font-weight: 700; margin-bottom: 4px; }
   .squares { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -575,12 +583,10 @@
     const rs = snap.reports;
     el.innerHTML = `
       <div class="card">
-        <div class="card-head"><h2 class="sec-title">Market Thoughts</h2><span class="small muted">${posts.length ? posts.length + " post" + (posts.length === 1 ? "" : "s") : ""}</span></div>
-        ${posts.length ? `<div class="stream">${posts.map(p => `
-          <div class="post"><div class="post-date">${fmtDate(p.date, true)}</div>
-            <div class="bubble">${p.title ? `<div class="post-title">${esc(p.title)}</div>` : ""}${String(p.text || "").split(/\n\s*\n/).map(t => `<p>${esc(t)}</p>`).join("")}</div></div>`).join("")}</div>`
-          : `<div class="stream"><div class="post placeholder"><div class="post-date">No posts yet</div>
-              <div class="bubble"><p class="muted">Short notes on markets and positions will show up here, newest first.</p></div></div></div>`}
+        <div class="card-head"><h2 class="sec-title">Market Thoughts</h2>
+          <div class="search"><input type="search" id="post-q" placeholder="Search posts (company, person, keyword)" aria-label="Search posts">
+            <span class="small muted" id="post-count"></span></div></div>
+        <div class="stream" id="post-stream"></div>
       </div>
       <div class="squares">
         <div class="card square">
@@ -611,6 +617,35 @@
           </div>
         </div>
       </div>`;
+    const stream = el.querySelector("#post-stream"), input = el.querySelector("#post-q"), count = el.querySelector("#post-count");
+    const postHTML = (p, q, dim) => {
+      const hl = t => {
+        const safe = esc(t);
+        if (!q) return safe;
+        const re = new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+        return safe.replace(re, m => `<mark>${m}</mark>`);
+      };
+      return `<div class="post${dim ? " dim" : ""}"><div class="post-date">${fmtDate(p.date, true)}</div>
+        <div class="bubble">${p.title ? `<div class="post-title">${hl(p.title)}</div>` : ""}${String(p.text || "").split(/\n\s*\n/).map(t => `<p>${hl(t)}</p>`).join("")}</div></div>`;
+    };
+    const renderStream = () => {
+      const q = input.value.trim();
+      if (!posts.length) {
+        stream.innerHTML = `<div class="post placeholder"><div class="post-date">No posts yet</div>
+          <div class="bubble"><p class="muted">Short notes on markets and positions will show up here, newest first.</p></div></div>`;
+        count.textContent = ""; return;
+      }
+      if (!q) { stream.innerHTML = posts.map(p => postHTML(p, "", false)).join(""); count.textContent = posts.length + " post" + (posts.length === 1 ? "" : "s"); return; }
+      const needle = q.toLowerCase();
+      const hit = p => ((p.title || "") + " " + (p.text || "")).toLowerCase().includes(needle);
+      const hits = posts.filter(hit), rest = posts.filter(p => !hit(p));
+      count.textContent = hits.length + " match" + (hits.length === 1 ? "" : "es");
+      stream.innerHTML = (hits.length ? hits.map(p => postHTML(p, q, false)).join("") : `<p class="muted" style="margin:4px 0">No posts mention “${esc(q)}”.</p>`)
+        + (rest.length ? `<div class="divider">Other posts</div>` + rest.map(p => postHTML(p, "", true)).join("") : "");
+      stream.scrollTop = 0;
+    };
+    input.addEventListener("input", renderStream);
+    renderStream();
   }
 
   function emptyState(el) {
