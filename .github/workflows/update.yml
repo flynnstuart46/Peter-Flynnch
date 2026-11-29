@@ -1,18 +1,25 @@
 name: Update prices and publish site
 
 on:
+  # Every hour while the US market is open (times are UTC, Mon-Fri), plus once after the close.
   schedule:
     - cron: "5 14-21 * * 1-5"
     - cron: "40 21 * * 1-5"
+  # Rebuild whenever you edit a file (e.g. data/portfolios.json).
   push:
     branches: [main]
+  # Lets you click "Run workflow" on the Actions tab.
   workflow_dispatch:
+  # Publishes a Market Thoughts post whenever you open, edit or close an issue.
+  issues:
+    types: [opened, edited, closed, reopened, deleted, labeled, unlabeled]
 
 permissions:
   contents: read
   pages: write
   id-token: write
   actions: read
+  issues: read
 
 concurrency:
   group: pages
@@ -30,6 +37,8 @@ jobs:
         run: pip install -r requirements.txt
       - name: Fetch prices and calculate returns
         run: python scripts/update.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5
         with:
