@@ -20,6 +20,10 @@ import pandas as pd
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BENCHMARK = "SPY"  # tracks the S&P 500
 BENCHMARK_NAME = "S&P 500 (SPY)"
+# Extra comparison indexes for the Performance tab toggle (Yahoo Finance symbols)
+COMPARE = [("SPY", "S&P 500", "SPY"), ("^RUT", "Russell 2000", "RUT"), ("^NDX", "Nasdaq-100", "NDX"),
+           ("SPMD", "S&P MidCap 400", "SPMD"), ("MGC", "Mega Cap", "MGC"),
+           ("SOXX", "Semiconductors", "SOXX")]
 
 
 # ---------------------------------------------------------------- helpers
@@ -405,7 +409,7 @@ def main():
     data_dir = pathlib.Path(args.data)
 
     portfolios, reports = read_inputs(data_dir)
-    tickers = {BENCHMARK}
+    tickers = {BENCHMARK} | {c[0] for c in COMPARE}
     tickers |= {l["ticker"] for p in portfolios for l in p["lots"]}
     tickers |= {str(r.get("ticker", "")).strip().upper() for r in reports if r.get("ticker")}
     one_year_ago = pd.Timestamp(dt.date.today()) - pd.DateOffset(years=1, days=10)
@@ -424,7 +428,8 @@ def main():
     missing = [t for t in tickers if t not in close or close[t].dropna().empty]
     if BENCHMARK in missing:
         sys.exit("ERROR: no S&P 500 (SPY) prices came back; try again later.")
-    warnings = [f"No price data for {t}. Check the ticker symbol." for t in sorted(missing)]
+    compare_syms = {c[0] for c in COMPARE}
+    warnings = [f"No price data for {t}. Check the ticker symbol." for t in sorted(missing) if t not in compare_syms]
     bench = close[BENCHMARK].dropna()
 
     built = []
@@ -444,6 +449,10 @@ def main():
         "benchmark": {"ticker": BENCHMARK, "name": BENCHMARK_NAME,
                       "dates": [d.date().isoformat() for d in bench.index],
                       "close": list(bench.values)},
+        "benchmarks": [{"key": label, "name": f"{name} ({label})",
+                        "dates": [d.date().isoformat() for d in close[sym].dropna().index],
+                        "close": list(close[sym].dropna().values)}
+                       for sym, name, label in COMPARE if sym in close and not close[sym].dropna().empty],
         "portfolios": built,
         "reports": build_reports(reports, close, meta),
         "warnings": warnings,
