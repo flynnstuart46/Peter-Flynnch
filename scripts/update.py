@@ -176,8 +176,40 @@ def fetch_market(tickers, start):
             pass
         qtype = (info.get("quoteType") or "").upper()
         sector = info.get("sector") or ("ETF / Fund" if qtype in ("ETF", "MUTUALFUND") else "Other")
-        meta[t] = {"name": info.get("shortName") or info.get("longName") or t, "sector": sector}
+        meta[t] = {"name": info.get("shortName") or info.get("longName") or t, "sector": sector,
+                   "website": info.get("website") or ""}
     return close, meta
+
+
+def fetch_logos(tickers, meta, out_dir):
+    """Download a small logo per ticker into assets/logos/<TICKER>.png. Returns {ticker: path}."""
+    import urllib.parse
+    import urllib.request
+    out_dir.mkdir(parents=True, exist_ok=True)
+    found = {}
+    for t in sorted(set(tickers)):
+        dest = out_dir / f"{t}.png"
+        if dest.exists() and dest.stat().st_size > 200:  # a logo you added yourself wins
+            found[t] = f"assets/logos/{t}.png"
+            continue
+        urls = [f"https://financialmodelingprep.com/image-stock/{urllib.parse.quote(t)}.png"]
+        site = (meta.get(t, {}).get("website") or "")
+        host = urllib.parse.urlparse(site if "://" in site else "https://" + site).netloc if site else ""
+        if host:
+            urls.append(f"https://www.google.com/s2/favicons?domain={urllib.parse.quote(host)}&sz=128")
+        for u in urls:
+            try:
+                req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    data = r.read()
+                    ctype = r.headers.get("Content-Type", "")
+                if len(data) > 200 and "image" in ctype:
+                    dest.write_bytes(data)
+                    found[t] = f"assets/logos/{t}.png"
+                    break
+            except Exception:
+                continue
+    return found
 
 
 def mock_market(tickers, start):
@@ -272,7 +304,7 @@ def build_portfolio(p, close, bench_close, meta):
         vals = [None] + vals
 
     last = days[-1]
-    prev = days[-2] if len(days) > 1 else None
+    prior = close[close.index < last].ffill()
     holdings, closed = {}, []
     for l in lots:
         t = l["ticker"]
@@ -299,7 +331,7 @@ def build_portfolio(p, close, bench_close, meta):
     rows = []
     for t, h in holdings.items():
         px = prices.at[last, t] if t in prices else float("nan")
-        px_prev = prices.at[prev, t] if (prev is not None and t in prices) else float("nan")
+        px_prev = float(prior[t].iloc[-1]) if (t in prior and len(prior)) else float("nan")
         if pd.isna(px):
             px = h["cost"] / h["shares"] if h["shares"] else float("nan")
         value = h["shares"] * px
@@ -341,7 +373,7 @@ def build_portfolio(p, close, bench_close, meta):
         "value": total, "invested": invested,
         "unrealized": sum(r["gain"] for r in rows),
         "realized": sum(c["gain"] for c in closed),
-        "day_pct": returns[-1] if len(days) > 1 else None,
+        "day_pct": returns[-1] if (len(days) > 1 or days[0] >= start) else None,
         # dollar change since the start date, not counting money added or withdrawn
         "gain_since_start": total - (cash0 + sum(l["shares"] * start_price(l) for l in initial))
                             - sum(f["amount"] for f in flows if f["date"] >= start),
@@ -490,6 +522,17 @@ def main():
             warnings.append(f"{bp['name']}: cash drops below zero (${low:,.2f}) on {low_day}. "
                             "Add the deposit that paid for that purchase under cash_flows.")
         built.append(bp)
+
+    if not args.mock:
+        held = {h["ticker"] for bp in built for h in bp["holdings"]}
+        try:
+            logos = fetch_logos(held, meta, ROOT / "assets" / "logos")
+        except Exception as e:
+            print(f"note: logos unavailable ({e})")
+            logos = {}
+        for bp in built:
+            for h in bp["holdings"]:
+                h["logo"] = logos.get(h["ticker"])
 
     snapshot = {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
