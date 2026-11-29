@@ -190,6 +190,7 @@
   .divider { color: var(--text-3); font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
              border-top: 1px solid var(--grid); padding-top: 10px; margin-top: 4px; }
   .post.placeholder .bubble { background: var(--chip); }
+  .post-time { color: var(--text-3); font-size: 12px; margin-top: 2px; }
   .post-title { font-weight: 700; margin-bottom: 4px; }
   .squares { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   .square { aspect-ratio: 1 / 1; display: flex; flex-direction: column; margin-bottom: 0; }
@@ -573,12 +574,22 @@
       </tbody></table></div>`;
   }
 
+  function postStamp(p) {
+    if (p.datetime) {
+      const d = new Date(p.datetime), tz = "America/New_York";
+      return d.toLocaleDateString("en-US", {timeZone: tz, month: "long", day: "numeric", year: "numeric"})
+        + `<div class="post-time">${d.toLocaleTimeString("en-US", {timeZone: tz, hour: "numeric", minute: "2-digit"})} ET</div>`;
+    }
+    return fmtDate(p.date, true);
+  }
+
   function fmtDate(d, long) {
     return d ? new Date(d + "T00:00:00").toLocaleDateString("en-US", {month: long ? "long" : "short", day: "numeric", year: "numeric"}) : "";
   }
 
   function viewResearch(el) {
-    const posts = (extra.posts || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    const posts = (snap.posts || []).concat(extra.posts || [])
+      .slice().sort((a, b) => (b.datetime || b.date || "").localeCompare(a.datetime || a.date || ""));
     const reads = (extra.readings || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
     const rs = snap.reports;
     el.innerHTML = `
@@ -625,7 +636,7 @@
         const re = new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
         return safe.replace(re, m => `<mark>${m}</mark>`);
       };
-      return `<div class="post${dim ? " dim" : ""}"><div class="post-date">${fmtDate(p.date, true)}</div>
+      return `<div class="post${dim ? " dim" : ""}"><div class="post-date">${postStamp(p)}</div>
         <div class="bubble">${p.title ? `<div class="post-title">${hl(p.title)}</div>` : ""}${String(p.text || "").split(/\n\s*\n/).map(t => `<p>${hl(t)}</p>`).join("")}</div></div>`;
     };
     const renderStream = () => {
