@@ -214,6 +214,10 @@
   .reads a:hover { color: var(--accent); }
   .bench-bar { display: flex; align-items: center; gap: 14px; padding: 12px 20px; flex-wrap: wrap; }
   tr.bench.sel td { color: var(--text); font-weight: 600; }
+  .disclaimer { border-left: 3px solid var(--accent); }
+  .disclaimer h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); margin-bottom: 8px; }
+  .disclaimer p { margin: 0 0 8px; color: var(--text-2); font-size: 13px; line-height: 1.55; max-width: 95ch; }
+  .disclaimer p:last-child { margin-bottom: 0; }
   footer { color: var(--text-3); font-size: 12px; margin-top: 28px; line-height: 1.6; }
 </style>
 </head>
@@ -439,6 +443,11 @@
     wrap.appendChild(seg); el.prepend(wrap);
   }
 
+  const DISCLAIMER = [
+    "This website tracks my personal investments for informational purposes only. Marin Value Fund is not a registered fund or investment adviser. At this time, it does not manage money for anyone else or accept outside capital.",
+    "Nothing here is investment advice or a recommendation to buy or sell any security. Opinions are my own, may change without notice, and do not represent any current or former employer or Fordham University. Past performance does not guarantee future results."
+  ];
+
   function viewAbout(el) {
     const ps = snap.portfolios;
     const total = ps.reduce((s, p) => s + (p.value || 0), 0);
@@ -455,6 +464,8 @@
           ${(site.links || []).length ? `<div class="links">${site.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} →</a>`).join("")}</div>` : ""}
         </div>
       </div>
+      <div class="card disclaimer"><h2>Disclaimer</h2>
+        ${(Array.isArray(site.disclaimer) ? site.disclaimer : DISCLAIMER).map(t => `<p>${esc(t)}</p>`).join("")}</div>
       <div class="tiles tiles3">
         <div class="tile"><div class="label">Holdings</div><div class="value">${nHold}</div><div class="sub">${ps.length} portfolio${ps.length === 1 ? "" : "s"}</div></div>
         <div class="tile"><div class="label">Since start</div><div class="value ${cls(ps[0]?.periods?.Start?.port)}">${pct(ps[0]?.periods?.Start?.port)}</div><div class="sub">S&amp;P 500 ${pct(ps[0]?.periods?.Start?.bench)}</div></div>
