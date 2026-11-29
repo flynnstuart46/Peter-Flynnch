@@ -399,6 +399,55 @@ def build_reports(reports, close, meta):
     return out
 
 
+# ---------------------------------------------------------------- blog posts from GitHub Issues
+
+def issues_to_posts(issues, owner):
+    """Open issues written by the repo owner become Market Thoughts posts."""
+    posts = []
+    for it in issues:
+        if "pull_request" in it:
+            continue
+        if (it.get("user") or {}).get("login", "").lower() != owner.lower():
+            continue  # ignore issues opened by anyone else
+        labels = {(l.get("name") or "").lower() for l in it.get("labels", [])}
+        if "not-a-post" in labels:
+            continue
+        created = it.get("created_at") or ""
+        posts.append({
+            "datetime": created,                       # e.g. 2026-11-28T23:41:05Z (UTC)
+            "date": created[:10],
+            "title": (it.get("title") or "").strip(),
+            "text": (it.get("body") or "").strip(),
+            "url": it.get("html_url"),
+        })
+    posts.sort(key=lambda p: p["datetime"], reverse=True)
+    return posts
+
+
+def fetch_issue_posts():
+    import os, urllib.request
+    repo, token = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
+    if not repo or not token:
+        return []
+    owner = os.environ.get("GITHUB_REPOSITORY_OWNER") or repo.split("/")[0]
+    out, page = [], 1
+    try:
+        while page <= 10:
+            req = urllib.request.Request(
+                f"https://api.github.com/repos/{repo}/issues?state=open&per_page=100&page={page}",
+                headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                batch = json.loads(r.read().decode())
+            out += batch
+            if len(batch) < 100:
+                break
+            page += 1
+    except Exception as e:
+        print(f"note: could not read posts from GitHub Issues ({e})")
+        return []
+    return issues_to_posts(out, owner)
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -455,6 +504,7 @@ def main():
                        for sym, name, label in COMPARE if sym in close and not close[sym].dropna().empty],
         "portfolios": built,
         "reports": build_reports(reports, close, meta),
+        "posts": fetch_issue_posts(),
         "warnings": warnings,
     }
     (data_dir / "snapshot.json").write_text(json.dumps(clean(snapshot), indent=1), encoding="utf-8")
