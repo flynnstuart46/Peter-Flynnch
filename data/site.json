@@ -3,9 +3,12 @@
   "name": "About",
   "tagline": "",
   "about": [
-    "The intention of this website is to track the financial performance of my public equity investments starting from the date this website was created, November 26th 2026.",
-    "I utilize a concentrated, long only investment strategy that primarily purchases the common stock of growing public companies."
+    "The intention of this website is to track the financial performance of my public equity investments starting from the date this website was created, November 26th 2026. Additionally, I believe having this record will make me a more disciplined investor, and discipline is the single most important investing skill.",
+    "I study Value Investing at Fordham University's Gabelli School of Business and have been investing in public equities since 2023.",
+    "My strategy is rooted in the idea, made famous by Warren Buffett and his teacher Benjamin Graham, that in the short run the market is a voting machine, but in the long run it is a weighing machine. Because of this, I invest in companies with a one- to five-year time horizon, depending on the situation. However, if I feel a stock's price has risen enough over a short period, I will sell some or all of my position.",
+    "I utilize a concentrated, long only investment strategy that primarily purchases the common stock of growing public companies.",
+    "My favorite investors are Howard Marks, Peter Lynch, Stanley Druckenmiller, Warren Buffett and Charlie Munger, Julian Robertson and Ray Dalio."
   ],
-  "image": null,
+  "image": "assets/headshot.jpg",
   "links": []
 }
