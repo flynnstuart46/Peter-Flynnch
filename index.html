@@ -512,7 +512,8 @@
         </div>` : `<p class="muted">No stock holdings yet.</p>`}
       </div>
       <div class="card"><h2>Allocation by sector</h2>${allocation(p)}</div>
-      <div class="card"><h2>Holdings</h2>${holdingsTable(p)}</div>`;
+      <div class="card"><h2>Holdings</h2>${holdingsTable(p)}</div>
+      <div class="card"><h2>Recent trades</h2>${tradesTable(p)}</div>`;
     picker(el, () => show());
     if (slices.length) {
       const wide = el.querySelector(".piebox").clientWidth >= 520;   // on phones the list beside the pie carries the labels
@@ -568,7 +569,6 @@
           </tbody></table></div>
         <div class="small muted" style="margin-top:8px">“—” means the portfolio is younger than that period. Index returns are price returns.</div>
       </div>
-      <div class="card"><h2>Recent trades</h2>${tradesTable(p)}</div>
       ${p.closed.length ? `<div class="card"><h2>Closed positions</h2>${closedTable(p)}</div>` : ""}
       ${(p.cash_activity || []).length ? `<div class="card"><div class="card-head"><h2>Cash added and withdrawn</h2>
         <span class="small muted">Cash balance now ${money(p.cash, 2)}</span></div>${cashTable(p)}</div>` : ""}`;
