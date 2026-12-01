@@ -5,7 +5,8 @@
       "start_date": "2026-11-26",
       "cash": 1006.83,
       "cash_flows": [
-        { "date": "2026-11-30", "amount": 5000, "note": "Deposit" }
+        { "date": "2026-11-30", "amount": 5000, "note": "Deposit" },
+        { "date": "2026-12-01", "amount": -1000, "note": "Withdrawal" }
       ],
       "positions": [
         { "ticker": "FTK", "shares": 288.507706, "buy_price": 23.3822, "buy_date": "2026-11-25" },
