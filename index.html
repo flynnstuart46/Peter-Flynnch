@@ -132,6 +132,7 @@
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .legend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid; }
   .legend i.dash { border-top-style: dashed; }
+  .legend b.sq { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
   .alloc-row { display: grid; grid-template-columns: 160px 1fr 64px; gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; }
   .alloc-track { height: 10px; background: var(--grid); border-radius: 4px; overflow: hidden; }
   .alloc-fill { height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; }
@@ -571,8 +572,15 @@
       </div>
       ${p.closed.length ? `<div class="card"><h2>Closed positions</h2>${closedTable(p)}</div>` : ""}
       ${(p.cash_activity || []).length ? `<div class="card"><div class="card-head"><h2>Cash added and withdrawn</h2>
-        <span class="small muted">Cash balance now ${money(p.cash, 2)}</span></div>${cashTable(p)}</div>` : ""}`;
+        <span class="small muted">Cash balance now ${money(p.cash, 2)}</span></div>${cashTable(p)}</div>` : ""}
+      ${p.sizing && p.sizing.dates.length ? `<div class="card" id="sizing-card">
+        <div class="card-head"><h2>Position sizing over time</h2><span class="sz-mode"></span></div>
+        <div class="legend sz-legend"></div>
+        <div class="chartbox"><canvas aria-label="Stacked area chart of each position's share of the portfolio over time"></canvas></div>
+        <div class="small muted" style="margin-top:8px">Market value of each holding at each day's close, top 5 shown separately. Markers on the axis are days you traded or moved cash; hover for details.${p.sizing.dates.length < 3 ? " The chart fills in as trading days go by." : ""}</div>
+      </div>` : ""}`;
     picker(el, () => show());
+    if (p.sizing && p.sizing.dates.length) sizingChart(el.querySelector("#sizing-card"), p);
     // benchmark toggle
     const seg = document.createElement("div"); seg.className = "seg";
     benches().forEach(b => {
@@ -599,6 +607,67 @@
     draw("All");
   }
 
+
+  let sizingMode = "pct";
+  function sizingChart(card, p) {
+    const z = p.sizing, n = z.dates.length, last = n - 1;
+    const tick = Object.keys(z.positions).sort((a, b) => (z.positions[b][last] || 0) - (z.positions[a][last] || 0));
+    const top = tick.slice(0, 5), rest = tick.slice(5);
+    const groups = top.map((t, i) => ({ label: t, color: css(SERIES[i]), vals: z.positions[t] }));
+    if (rest.length) groups.push({ label: "Other", title: rest.join(", "), color: css(SERIES[6]),
+      vals: z.dates.map((_, k) => rest.reduce((s, t) => s + (z.positions[t][k] || 0), 0)) });
+    groups.push({ label: "Cash", color: css("--bench"), vals: z.cash.map(c => Math.max(c, 0)) });
+    const totals = z.dates.map((_, k) => groups.reduce((s, g) => s + g.vals[k], 0));
+    const events = {};
+    (z.trades || []).forEach(e => (events[e.date] = events[e.date] || []).push(e.text));
+    const lg = card.querySelector(".sz-legend");
+    lg.innerHTML = groups.map(g => `<span title="${esc(g.title || g.label)}"><b class="sq" style="background:${g.color}"></b>${esc(g.label)} ${pct(totals[last] ? g.vals[last] / totals[last] : null).replace("+", "")}</span>`).join("");
+    const marks = { id: "tradeMarks", afterDatasetsDraw(c) {
+      const { ctx, chartArea: a, scales: { x } } = c;
+      ctx.save(); ctx.fillStyle = css("--text");
+      z.dates.forEach((d, k) => { if (!events[d]) return;
+        const px = x.getPixelForValue(k);
+        ctx.beginPath(); ctx.moveTo(px, a.bottom - 7); ctx.lineTo(px - 5, a.bottom + 1); ctx.lineTo(px + 5, a.bottom + 1); ctx.closePath(); ctx.fill(); });
+      ctx.restore(); } };
+    let chart;
+    const draw = () => {
+      if (chart) { chart.destroy(); charts = charts.filter(c => c !== chart); }
+      const pctMode = sizingMode === "pct";
+      const grid = css("--grid"), t2 = css("--text-2");
+      chart = new Chart(card.querySelector("canvas"), {
+        type: "line",
+        data: { labels: z.dates, datasets: groups.map(g => ({ label: g.label, fill: true, tension: 0,
+          data: g.vals.map((v, k) => pctMode ? (totals[k] ? v / totals[k] * 100 : 0) : v),
+          backgroundColor: g.color, borderColor: css("--surface"), borderWidth: 1.5,
+          pointRadius: n === 1 ? 4 : 0, pointHoverRadius: 3 })) },
+        options: { responsive: true, maintainAspectRatio: false, animation: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { display: false },
+            tooltip: { backgroundColor: css("--surface"), titleColor: css("--text"), bodyColor: css("--text"), footerColor: css("--text-2"),
+              borderColor: css("--border"), borderWidth: 1, padding: 10, boxPadding: 4,
+              itemSort: (a, b) => b.datasetIndex - a.datasetIndex,
+              callbacks: {
+                title: it => fmtDate(it[0].label),
+                label: it => ` ${it.dataset.label}: ${pctMode ? it.parsed.y.toFixed(1) + "%" : money(it.parsed.y)}`,
+                footer: it => events[it[0].label] || [] } } },
+          scales: {
+            x: { grid: { display: false }, border: { color: grid }, ticks: { color: t2, maxTicksLimit: 6, maxRotation: 0,
+                 callback(v) { return new Date(this.getLabelForValue(v) + "T00:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric"}); } } },
+            y: { stacked: true, min: 0, max: pctMode ? 100 : undefined, grid: { color: grid }, border: { display: false },
+                 ticks: { color: t2, maxTicksLimit: 6, callback: v => pctMode ? v + "%" : money(v) } } } },
+        plugins: [marks]
+      });
+      charts.push(chart);
+    };
+    const seg = document.createElement("div"); seg.className = "seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Show as");
+    [["pct", "Weights %"], ["usd", "Dollars"]].forEach(([k, txt]) => {
+      const b = document.createElement("button"); b.textContent = txt; b.setAttribute("aria-pressed", k === sizingMode);
+      b.onclick = () => { sizingMode = k; seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); };
+      seg.appendChild(b);
+    });
+    card.querySelector(".sz-mode").appendChild(seg);
+    draw();
+  }
 
   function holdingsTable(p) {
     if (!p.holdings.length) return `<p class="muted">No open positions.</p>`;
