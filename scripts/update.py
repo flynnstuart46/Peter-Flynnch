@@ -269,6 +269,7 @@ def build_portfolio(p, close, bench_close, meta):
         return c
 
     values, returns, cash_series = [], [], []
+    pos_series = {}  # ticker -> market value per day (position-sizing chart)
     prev_value = cash0
     for k, d in enumerate(days):
         cash = cash_on(d)
@@ -280,6 +281,7 @@ def build_portfolio(p, close, bench_close, meta):
                 if pd.isna(px):
                     px = l["buy_price"]
                 value += l["shares"] * px
+                pos_series.setdefault(l["ticker"], [0.0] * len(days))[k] += l["shares"] * px
         # Only deposits and withdrawals count as money in/out; trades just move cash.
         inflow = sum(f["amount"] for f in flows if f["date"] == d and f["amount"] > 0)
         outflow = -sum(f["amount"] for f in flows if f["date"] == d and f["amount"] < 0)
@@ -378,6 +380,14 @@ def build_portfolio(p, close, bench_close, meta):
         "gain_since_start": total - (cash0 + sum(l["shares"] * start_price(l) for l in initial))
                             - sum(f["amount"] for f in flows if f["date"] >= start),
         "series": {"dates": [d.date().isoformat() for d in dates], "index": idx, "value": vals},
+        "sizing": {"dates": [d.date().isoformat() for d in days], "cash": cash_series,
+                   "positions": {t: v for t, v in pos_series.items()},
+                   "trades": [{"date": l["buy_date"].date().isoformat(), "text": f"Bought {l['shares']:g} {l['ticker']} @ ${l['buy_price']:,.2f}"}
+                              for l in lots if l["buy_date"] >= start and l["buy_date"] <= last]
+                             + [{"date": l["sell_date"].date().isoformat(), "text": f"Sold {l['shares']:g} {l['ticker']} @ ${l['sell_price']:,.2f}"}
+                                for l in lots if l["sell_date"] is not None and start <= l["sell_date"] <= last]
+                             + [{"date": f["date"].date().isoformat(), "text": f"{'Deposited' if f['amount'] >= 0 else 'Withdrew'} ${abs(f['amount']):,.0f}"}
+                                for f in flows if start <= f["date"] <= last]},
         "holdings": rows, "closed": closed, "allocation": allocation,
         "has_positions": bool(lots),
     }
