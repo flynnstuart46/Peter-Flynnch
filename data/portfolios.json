@@ -6,7 +6,8 @@
       "cash": 1006.83,
       "cash_flows": [
         { "date": "2026-11-30", "amount": 5000, "note": "Deposit" },
-        { "date": "2026-12-01", "amount": -1000, "note": "Withdrawal" }
+        { "date": "2026-12-01", "amount": -1000, "note": "Withdrawal" },
+        { "date": "2026-12-04", "amount": -100, "note": "Withdrawal" }
       ],
       "positions": [
         { "ticker": "FTK", "shares": 288.507706, "buy_price": 23.3822, "buy_date": "2026-11-25" },
@@ -24,7 +25,10 @@
         { "ticker": "HOOD", "shares": 5, "buy_price": 68.26, "buy_date": "2026-11-30" },
         { "ticker": "XRAY", "shares": 30, "buy_price": 9.43, "buy_date": "2026-11-30" },
         { "ticker": "BABA", "shares": 7, "buy_price": 88.4648, "buy_date": "2026-11-30" },
-        { "ticker": "BABA", "shares": 3, "buy_price": 88.2699, "buy_date": "2026-11-30" }
+        { "ticker": "BABA", "shares": 3, "buy_price": 88.2699, "buy_date": "2026-11-30" },
+        { "ticker": "XRAY", "shares": 60, "buy_price": 8.8199, "buy_date": "2026-12-02" },
+        { "ticker": "XRAY", "shares": 50, "buy_price": 8.605, "buy_date": "2026-12-02" },
+        { "ticker": "XRAY", "shares": 50, "buy_price": 8.2199, "buy_date": "2026-12-03" }
       ]
     }
   ]
