@@ -128,6 +128,37 @@ def read_inputs(data_dir):
     return portfolios, reports
 
 
+def read_views(data_dir):
+    """data/views.json: companies you're bullish / bearish on, each with a price level or in general."""
+    raw = load_json(data_dir / "views.json", {})
+    out = {}
+    for side in ("bullish", "bearish"):
+        items = []
+        for i, v in enumerate(raw.get(side, []) or []):
+            t = str(v.get("ticker", "")).strip().upper()
+            if not t:
+                continue
+            items.append({"ticker": t,
+                          "level": num(v.get("price"), "price", f"views.json, {side} {i + 1}", allow_none=True),
+                          "note": str(v.get("note") or "")})
+        out[side] = items
+    return out
+
+
+def build_views(views, close, meta, logos):
+    out = {}
+    for side, items in views.items():
+        rows = []
+        for v in items:
+            t = v["ticker"]
+            s = close[t].dropna() if t in close else pd.Series(dtype=float)
+            px = float(s.iloc[-1]) if len(s) else None
+            rows.append({**v, "name": meta.get(t, {}).get("name", t), "logo": logos.get(t), "price": px,
+                         "vs_level": (px / v["level"] - 1) if (px and v["level"]) else None})
+        out[side] = rows
+    return out
+
+
 # ---------------------------------------------------------------- market data
 
 def fetch_market(tickers, start):
@@ -500,9 +531,11 @@ def main():
     data_dir = pathlib.Path(args.data)
 
     portfolios, reports = read_inputs(data_dir)
+    views = read_views(data_dir)
     tickers = {BENCHMARK} | {c[0] for c in COMPARE}
     tickers |= {l["ticker"] for p in portfolios for l in p["lots"]}
     tickers |= {str(r.get("ticker", "")).strip().upper() for r in reports if r.get("ticker")}
+    tickers |= {v["ticker"] for side in views.values() for v in side}
     one_year_ago = pd.Timestamp(dt.date.today()) - pd.DateOffset(years=1, days=10)
     earliest = min([one_year_ago] + [p["start"] for p in portfolios]
                    + [l["buy_date"] for p in portfolios for l in p["lots"]])
@@ -533,8 +566,10 @@ def main():
                             "Add the deposit that paid for that purchase under cash_flows.")
         built.append(bp)
 
+    logos = {}
     if not args.mock:
         held = {h["ticker"] for bp in built for h in bp["holdings"]}
+        held |= {v["ticker"] for side in views.values() for v in side}
         try:
             logos = fetch_logos(held, meta, ROOT / "assets" / "logos")
         except Exception as e:
@@ -557,6 +592,7 @@ def main():
                        for sym, name, label in COMPARE if sym in close and not close[sym].dropna().empty],
         "portfolios": built,
         "reports": build_reports(reports, close, meta),
+        "views": build_views(views, close, meta, logos),
         "posts": fetch_issue_posts(),
         "warnings": warnings,
     }
