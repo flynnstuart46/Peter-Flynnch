@@ -1,0 +1,10 @@
+{
+  "bullish": [
+    { "ticker": "PLTR" },
+    { "ticker": "RDDT", "price": 96.26 },
+    { "ticker": "PAGS", "price": 7.79 },
+    { "ticker": "ONON", "price": 31.28 },
+    { "ticker": "HPP", "price": 7.36 }
+  ],
+  "bearish": []
+}
