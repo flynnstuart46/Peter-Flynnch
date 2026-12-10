@@ -31,7 +31,8 @@
         { "ticker": "XRAY", "shares": 50, "buy_price": 8.2199, "buy_date": "2026-12-03" },
         { "ticker": "XRAY", "shares": 9, "buy_price": 8.085, "buy_date": "2026-12-04" },
         { "ticker": "SMCI", "shares": 6, "buy_price": 24.51, "buy_date": "2026-12-04" },
-        { "ticker": "NVDA", "shares": 1.5, "buy_price": 138.865, "buy_date": "2026-12-04" }
+        { "ticker": "NVDA", "shares": 1.5, "buy_price": 138.865, "buy_date": "2026-12-04" },
+        { "ticker": "GOOS", "shares": 60, "buy_price": 7.30, "buy_date": "2026-12-08" }
       ]
     }
   ]
