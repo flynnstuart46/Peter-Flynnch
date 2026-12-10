@@ -205,6 +205,25 @@
   .post-time { color: var(--text-3); font-size: 12px; margin-top: 2px; }
   .post-title { font-weight: 700; margin-bottom: 4px; }
   .squares { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .views { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .views .card { margin-bottom: 0; }
+  .view-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .view-head .sec-title { margin: 0 !important; }
+  .view-head .arrow { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
+  .bull .arrow { background: rgba(0, 138, 23, 0.14); color: var(--pos); }
+  .bear .arrow { background: rgba(198, 47, 48, 0.14); color: var(--neg); }
+  .bull { border-top: 3px solid var(--pos) !important; } .bear { border-top: 3px solid var(--neg) !important; }
+  .vrow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--grid); }
+  .vrow:last-child { border-bottom: 0; }
+  .vrow .logo { width: 34px; height: 34px; border-radius: 8px; }
+  .vrow .who { flex: 1; min-width: 0; }
+  .vrow .who .name { font-size: 12.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vrow .who .vnote { color: var(--text-2); font-style: italic; font-size: 12.5px; margin-top: 3px; }
+  .vlevel { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vlevel .lvl { font-weight: 600; font-size: 14px; }
+  .bull .vlevel .lvl { color: var(--pos); } .bear .vlevel .lvl { color: var(--neg); }
+  .vlevel .now { font-size: 12px; color: var(--text-2); }
+  @media (max-width: 760px) { .views { grid-template-columns: 1fr; } }
   .squares.one { grid-template-columns: 1fr; } .squares.one .square { aspect-ratio: auto; max-height: 560px; }
   .square { aspect-ratio: 1 / 1; display: flex; flex-direction: column; margin-bottom: 0; }
   .sq-body { flex: 1; overflow-y: auto; padding-right: 4px; }
@@ -742,6 +761,24 @@
     return d ? new Date(d + "T00:00:00").toLocaleDateString("en-US", {month: long ? "long" : "short", day: "numeric", year: "numeric"}) : "";
   }
 
+  function viewsHTML(v) {
+    const col = (side, title, word, arrow) => {
+      const rows = v[side] || [];
+      return `<div class="card ${side === "bullish" ? "bull" : "bear"}">
+        <div class="view-head"><span class="arrow">${arrow}</span><h2 class="sec-title">${title}</h2></div>
+        ${rows.length ? rows.map(r => `<div class="vrow">
+            ${logoTag(r)}
+            <div class="who"><div class="tick">${esc(r.ticker)}</div><div class="name" title="${esc(r.name)}">${esc(r.name)}</div>
+              ${r.note ? `<div class="vnote">${esc(r.note)}</div>` : ""}</div>
+            <div class="vlevel"><div class="lvl">${r.level != null ? `${word} at ${price(r.level)}` : `${word} in general`}</div>
+              ${r.price != null ? `<div class="now">Now ${price(r.price)}</div>` : ""}</div>
+          </div>`).join("")
+          : `<p class="muted">Nothing listed yet.</p>`}
+      </div>`;
+    };
+    return `<div class="views">${col("bullish", "Bullish", "Bullish", "&#9650;")}${col("bearish", "Bearish", "Bearish", "&#9660;")}</div>`;
+  }
+
   function viewResearch(el) {
     const posts = (snap.posts || []).concat(extra.posts || [])
       .slice().sort((a, b) => (b.datetime || b.date || "").localeCompare(a.datetime || a.date || ""));
@@ -754,6 +791,7 @@
             <span class="small muted" id="post-count"></span></div></div>
         <div class="stream" id="post-stream"></div>
       </div>
+      ${viewsHTML(snap.views || {})}
       <div class="squares">
         <div class="card square">
           <h2 class="sec-title">Investment Reports/Memos</h2>
